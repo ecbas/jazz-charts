@@ -103,6 +103,11 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
 .cs-key .cell { display: grid; gap: 1px; text-align: center; }
 .cs-key .sym { font-family: var(--display); font-size: 1.05rem; line-height: 1.1; }
 .cs-key .names { font-size: 0.62rem; }
+.solo-kb svg { width: 100%; max-width: 520px; height: auto; display: block; }
+.cs-solo { grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; border-left: 2px solid var(--line); padding-left: 12px; }
+.cs-solo .sym { text-align: left; }
+.cs-solo svg { width: 100%; height: auto; display: block; }
+.cs-solo p { margin: 0; font-size: 0.7rem; color: var(--muted); line-height: 1.45; }
 .cs-foot { font-size: 0.7rem; color: var(--muted); margin: 0; display: grid; gap: 2px; }
 .cs-legend { display: flex; gap: 12px; font-size: 0.65rem; color: var(--muted); flex-wrap: wrap; }
 .cs-legend .sw { width: 9px; height: 9px; }
@@ -159,6 +164,12 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
   <section class="sheet">
     <div class="sheet-head"><h2>The chords <small id="chordsSub"></small></h2></div>
     <div class="chords" id="chordKey"></div>
+  </section>
+
+  <section class="sheet" id="solo">
+    <div class="sheet-head"><h2>Soloing <small id="soloSub"></small></h2></div>
+    <div class="solo-kb" id="soloKb"></div>
+    <ul class="howto" id="soloTips"></ul>
   </section>
 
   <section class="sheet">
@@ -352,10 +363,15 @@ function renderPaper() {
     const v = full(k), c = h("div", "cell"), kb = h("div", "kb");
     kb.appendChild(keyboard(v)); c.append(h("div", "sym", nameOf(k)), kb); key.appendChild(c);
   });
+  const st = soloText(), solo = h("div", "cs-solo"), sk = h("div");
+  sk.append(h("div", "sym", "Soloing"), soloKeyboard(true));
+  const sp = h("p"); sp.innerHTML = `<b>${keyName()} major pentatonic: ${st.names}.</b> ${st.where} Numbers = scale steps (1 = home). Solo over the A sections (bars 1–16, 33–40), starting and ending on ${st.home} or ${st.third}. On the bridge (17–32), go back to the chords.`;
+  solo.append(sk, sp); key.appendChild(solo);
   p.appendChild(key);
   const lg = h("div", "cs-legend");
   lg.innerHTML = '<span><i class="sw lh"></i> LH root</span><span><i class="sw third"></i> RH 3rd</span><span><i class="sw seventh"></i> RH 7th</span><span>Number on key = finger (1 thumb … 5 pinky) · right-hand keyboard starts at middle C</span>';
   p.appendChild(lg);
+
   const f = h("div", "cs-foot");
   f.innerHTML = `<span><b>Form:</b> A (bars 1–8) → A (9–16) → Bridge (17–32) → last A (33–40), ending on ${nameOf("Fmaj7")}. <b>T = tag</b> (optional): repeat the last 4 bars to fade out.</span><span>${nameOf("Gb7", "7♯11")} → play ${nameOf("Gb7")}. ${nameOf("D7", "7♭9")} → play ${nameOf("D7")}. Press all 3 keys at the start of each bar.</span>`;
   p.appendChild(f);
@@ -404,9 +420,53 @@ function renderBars() {
   });
   document.getElementById("formNote").textContent = `${nameOf("Gb7", "7♯11")} → play ${nameOf("Gb7")}; ${nameOf("D7", "7♭9")} → play ${nameOf("D7")}. The tag is optional: repeat the last 4 bars to fade out.`;
 }
+// ---- Soloing: the song's major pentatonic (1 2 3 5 6), right hand only ----
+function pentatonic() {
+  const L0 = LET.indexOf(rootLetter(HOME.letter)), pc0 = keyObj().pc;
+  return [[0, 0, "1"], [1, 2, "2"], [2, 4, "3"], [4, 7, "5"], [5, 9, "6"]].map(([dl, ds, deg]) => {
+    const pc = (pc0 + ds) % 12; return {pc, deg, name: keySpell(LET[(L0 + dl) % 7], pc)};
+  });
+}
+function soloKeyboard(small) {
+  const notes = pentatonic(), byPc = new Map(notes.map(n => [n.pc, n]));
+  const lo = 60, hi = small ? 76 : 83, ww = 16, wh = small ? 46 : 64, bw = 10, bh = small ? 28 : 39, top = 4;
+  const whites = []; for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
+  const W = whites.length * ww + 2, H = top + wh + 30;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${keyName()} major pentatonic: ${notes.map(n => n.name).join(", ")}`});
+  const xOf = m => isBlack(m) ? 1 + (whites.indexOf(m - 1) + 1) * ww - bw / 2 : 1 + whites.indexOf(m) * ww;
+  const col = n => n.deg === "1" ? "var(--lh)" : "var(--accent-soft)";
+  whites.forEach(m => { const n = byPc.get(m % 12);
+    el("rect", {x: xOf(m), y: top, width: ww, height: wh, rx: 2, fill: n ? col(n) : "var(--white-key)", stroke: n ? "var(--lh)" : "var(--key-edge)", "stroke-width": n ? 1.2 : 0.8}, svg); });
+  for (let m = lo; m <= hi; m++) if (isBlack(m)) { const n = byPc.get(m % 12);
+    el("rect", {x: xOf(m), y: top, width: bw, height: bh, rx: 1.5, fill: n ? col(n) : "var(--black-key)", stroke: n ? "var(--lh)" : "none", "stroke-width": n ? 1.4 : 0}, svg); }
+  for (let m = lo; m <= hi; m++) { const n = byPc.get(m % 12); if (!n) continue;
+    const blk = isBlack(m), cx = xOf(m) + (blk ? bw : ww) / 2;
+    el("text", {x: cx, y: top + (blk ? bh : wh) - 7, "text-anchor": "middle", "font-size": blk ? 8.5 : 10, "font-weight": 700,
+      fill: n.deg === "1" ? "var(--dot-text)" : "var(--ink)", "font-family": "IBM Plex Sans, sans-serif"}, svg, n.deg);
+    el("text", {x: cx, y: top + wh + 12, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "var(--ink)", "font-family": "IBM Plex Sans, sans-serif"}, svg, n.name);
+  }
+  el("text", {x: 1, y: top + wh + 25, "text-anchor": "start", "font-size": 9, fill: "var(--muted)", "font-family": "IBM Plex Sans, sans-serif"}, svg, "▲ middle C");
+  return svg;
+}
+function soloText() {
+  const notes = pentatonic(), names = notes.map(n => n.name).join(" ");
+  const allWhite = notes.every(n => !isBlack(n.pc)), allBlack = notes.every(n => isBlack(n.pc));
+  const where = allWhite ? "All white keys." : allBlack ? "All black keys." : "";
+  return {names, where, home: notes[0].name, third: notes[2].name};
+}
+function renderSolo() {
+  const t = soloText();
+  document.getElementById("soloSub").textContent = `(${keyName()} major pentatonic: ${t.names})`;
+  const kb = document.getElementById("soloKb"); kb.textContent = ""; kb.appendChild(soloKeyboard(false));
+  document.getElementById("soloTips").innerHTML =
+    `<li><b>Five notes, ${t.names}.</b> ${t.where} Any of them sounds fine over the A sections. Numbers on the keys are steps of the scale (1 = home), not fingers.</li>` +
+    `<li><b>Solo over the A sections</b> (bars 1–16 and 33–40). Start and end your ideas on <b>${t.home}</b> or <b>${t.third}</b> (the 1 and 3).</li>` +
+    `<li><b>On the bridge (bars 17–32), stop soloing</b> and go back to the 3-key chords. The bridge changes key, so these notes won't fit there.</li>` +
+    `<li><b>Keep it simple:</b> short phrases of 3–5 notes, then rest for a bar. Let the guitar fill the space.</li>`;
+}
 function renderAll() {
   document.getElementById("keyLabel").textContent = keyName();
-  renderPaper(); renderChords(); renderBars();
+  renderPaper(); renderChords(); renderSolo(); renderBars();
 }
 const keySel = document.getElementById("keySel");
 KEYS.forEach(x => { KEY = x.id; const o = document.createElement("option"); o.value = x.id; o.textContent = keyName() + (x.id === "F" ? "  (Real Book key)" : ""); keySel.appendChild(o); });
