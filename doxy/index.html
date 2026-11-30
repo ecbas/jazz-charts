@@ -52,8 +52,10 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 20px 48px;
 }
-.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+header.top > div { min-width: 0; max-width: 100%; }
+.keypick select { max-width: 100%; }
 h1 { font-family: var(--display); font-size: 2.3rem; line-height: 1.05; margin: 0; text-wrap: balance; }
 .sub { color: var(--muted); margin: 4px 0 0; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -971,5 +973,6 @@ renderAll();
 setLayout(layout);
 </script>
 
+<script src="/metronome.js" data-bpm="120" defer></script>
 </body>
 </html>
