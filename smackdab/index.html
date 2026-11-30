@@ -96,6 +96,21 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
 .clicker button { width: 30px; height: 26px; padding: 0; font-size: 1rem; line-height: 1; border-radius: 13px; }
 .clicker button:hover { border-color: var(--accent); color: var(--accent); }
 .clicker .pos { font: 600 0.78rem var(--mono); font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: center; }
+.how-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.how-card { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 8px; align-content: start; background: var(--bg); min-width: 0; }
+.how-card h3 { margin: 0; font-size: 1rem; }
+.how-card p, .how-card li { margin: 0; font-size: 0.86rem; }
+.how-card ol, .how-card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 3px; }
+.how-sub { color: var(--muted); }
+.beats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.beat { border: 1.5px solid var(--line); border-radius: 5px; min-height: 52px; display: grid; align-content: space-between; padding: 3px 5px; background: var(--paper); }
+.beat .bn { font: 600 0.7rem var(--mono); color: var(--muted); }
+.beat .bc { font: 700 0.82rem var(--body); text-align: center; }
+.beat.hit { border-color: var(--accent); background: var(--accent-soft); }
+.beat.accent .bn::after { content: " >"; color: var(--accent); }
+.beat.rest .bc { color: var(--muted); font-weight: 400; }
+.tab-box { margin: 0; font: 0.8rem/1.35 var(--mono); background: var(--paper); border: 1px solid var(--line); border-radius: 5px; padding: 8px; overflow-x: auto; white-space: pre; }
+@media (max-width: 860px) { .how-grid { grid-template-columns: 1fr; } }
 .alt-note { font-size: 0.7rem; color: var(--muted); text-align: center; line-height: 1.3; }
 .nc { font-family: var(--display); font-size: 1.6rem; text-align: center; color: var(--muted); padding: 30px 0 6px; }
 .fam { font-size: 0.7rem; color: var(--muted); text-align: center; min-height: 1.1em; }
@@ -252,6 +267,36 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
     <div class="paper-scroll">
       <div class="paper" id="cs3"></div>
       <div class="paper" id="cs4" hidden></div>
+    </div>
+  </section>
+
+  <section class="sheet" id="howto">
+    <div class="sheet-head"><h2>How to play it</h2></div>
+    <div class="how-grid">
+      <div class="how-card">
+        <h3>1. Verse: short hits</h3>
+        <div class="beats" id="beatsVerse"></div>
+        <p>Hit beat 1 short, stay quiet on 2, walk up on 3–4. Too fast? Just hit beat 1.</p>
+        <div class="beats" id="beatsStop"></div>
+        <p>Bars 7–8: one hit, then silence. She sings alone.</p>
+      </div>
+      <div class="how-card">
+        <h3>2. Chorus: steady shuffle</h3>
+        <div class="beats" id="beatsChorus"></div>
+        <p>A short strum on every beat, a little harder on 2 and 4. Bouncy, not straight.</p>
+        <p class="how-sub">Want the rock-and-roll sound? Play this on two strings instead:</p>
+        <pre class="tab-box" id="boogie"></pre>
+      </div>
+      <div class="how-card">
+        <h3>3. Road map</h3>
+        <ol id="roadmap"></ol>
+        <h3>Three rules</h3>
+        <ul>
+          <li>Quieter than her. If you can't hear every word, back off.</li>
+          <li>Verse = short hits. Chorus = steady groove.</li>
+          <li>Follow her tempo, even if it drifts.</li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -819,8 +864,43 @@ function renderBook() {
     row.append(head, opts); rows.appendChild(row);
   });
 }
+// ---- How to play it ----
+function beatRow(id, beats) {
+  const row = document.getElementById(id); row.textContent = "";
+  beats.forEach(([label, cls, n]) => { const b = h("div", "beat " + cls); b.append(h("div", "bn", n), h("div", "bc", label)); row.appendChild(b); });
+}
+function boogieTab() {
+  // Root on the low E or A string, plus the 5th → 6th rocking on the next string up (swung eighths).
+  const pc = k => (CHORDS[k][1] + semis()) % 12;
+  const onE = r => (r - 4 + 12) % 12, onA = r => (r - 9 + 12) % 12;
+  const i = pc("Eb6"), iFret = Math.min(onE(i), onA(i)), iStr = onA(i) <= onE(i) ? "A" : "E";
+  const place = k => { const r = pc(k), e = onE(r), a = onA(r);
+    return Math.abs(e - iFret) <= Math.abs(a - iFret) ? {str: "E", f: e} : {str: "A", f: a}; };
+  const rows = [[N("Eb6", ""), {str: iStr, f: iStr === "A" ? onA(i) : onE(i)}], [N("Ab7"), place("Ab7")], [N("Bb7"), place("Bb7")]];
+  const up = {E: "A", A: "D"};
+  return rows.map(([name, p]) => {
+    const r = p.f, five = r + 2, six = r + 4, w = String(six).length + 1;
+    const cell = v => String(v).padEnd(w, "-");
+    const top = [five, five, six, six, five, five, six, six].map(cell).join("");
+    const bot = Array(8).fill(r).map(cell).join("");
+    return `${name.padEnd(4)} ${up[p.str]}|-${top}|\\n${"".padEnd(4)} ${p.str}|-${bot}|`;
+  }).join("\\n\\n");
+}
+function renderHowto() {
+  const I = N("Eb6", ""), walk1 = `${I}/${noteName("G", 7)}`, walk2 = `${N("Ab")} ${N("Adim7")}`;
+  beatRow("beatsVerse", [[I, "hit accent", "1"], ["rest", "rest", "2"], [walk1, "hit", "3"], [walk2, "hit", "4"]]);
+  beatRow("beatsStop", [[I, "hit accent", "1"], ["rest", "rest", "2"], ["rest", "rest", "3"], ["rest", "rest", "4"]]);
+  beatRow("beatsChorus", [["strum", "hit", "1"], ["strum", "hit accent", "2"], ["strum", "hit", "3"], ["strum", "hit accent", "4"]]);
+  document.getElementById("boogie").textContent = boogieTab().replace(/\\n/g, "\n");
+  document.getElementById("roadmap").innerHTML =
+    `<li>Count off: "1, 2, 1-2-3-4".</li>` +
+    `<li>Intro: play verse bars 1–2 twice (hit + walk-up). She comes in after.</li>` +
+    `<li>Verse + chorus, 4 times (ask her how many).</li>` +
+    `<li>End: on the last chorus, hit ${N("Eb6")} together on the final word and let it ring.</li>`;
+}
 function renderAll() {
   renderText();
+  renderHowto();
   renderBook();
   const endA = renderGrid("gridA", A_BARS, null, "travelA");
   renderGrid("gridB", B_BARS, endA, "travelB");
