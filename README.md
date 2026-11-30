@@ -4,6 +4,7 @@ Interactive guitar charts. Each song lives in its own folder as a single `index.
 
 - `/april/`: I'll Remember April (shell voicings, key picker, one-page cheat sheet with paste-in lyrics)
 - `/ipanema/`: The Girl from Ipanema (barre or shell shapes, key picker, cheat sheet with paste-in lyrics)
+- `/smackdab/`: Smack Dab in the Middle (shuffle; verse with walk-up and N.C. bars, chorus on A♭7 / E♭6 / B♭7)
 - `/ipanema/piano/`: The Girl from Ipanema for piano (keyboard diagrams with finger numbers: left-hand root, right-hand 3rd + 7th)
 
 Lyrics are never stored in this repo; each visitor pastes their own copy into the page.
