@@ -223,6 +223,7 @@ const B_BARS = {c['bars_b']};
     cell.append(h("div", "sym", v.disp), diagram(v), h("div", "tab", tabString(v.frets)));
     key3.appendChild(cell);
   }});
+  ownCells(key3);
   c3.append(key3);
   c3.append(h("p", "cs-key-h", "Soloing"));
   const solo = h("div", "cs-solo"); const sb = h("div"); sb.appendChild(bluesBox());

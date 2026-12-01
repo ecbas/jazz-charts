@@ -94,6 +94,11 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
 .pair .sym { font-size: 1.15rem; }
 .voice svg { width: 100%; max-width: 210px; height: auto; display: block; margin: 0 auto; }
 .tab { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-align: center; letter-spacing: 0.04em; }
+.own { display: flex; gap: 5px; align-items: center; justify-content: center; font-size: 0.72rem; color: var(--muted); cursor: pointer; margin-top: 3px; user-select: none; }
+.own input { margin: 0; accent-color: var(--third); cursor: pointer; }
+.voice.is-own { outline: 2px dashed var(--third); outline-offset: 3px; border-radius: 6px; }
+.voice.is-own .own { color: var(--third); font-weight: 600; }
+.cs-key .sym small { font-family: var(--body); font-size: 0.6em; color: var(--muted); }
 .clicker { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 2px; }
 .clicker button { width: 30px; height: 26px; padding: 0; font-size: 1rem; line-height: 1; border-radius: 13px; }
 .clicker button:hover { border-color: var(--accent); color: var(--accent); }
@@ -176,7 +181,7 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
   }
   @page { size: letter; margin: 0.45in; }
   body { padding: 0; font-size: 11px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .no-print, .clicker, .fam { display: none !important; }
+  .no-print, .clicker, .fam, .own { display: none !important; }
   .wrap { gap: 0; max-width: none; }
   h1 { font-size: 22pt; }
   section.sheet { border: 0; padding: 0; break-after: page; }
@@ -260,7 +265,7 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
       <span class="travel" id="travelA"></span>
     </div>
     <div class="grid" id="gridA"></div>
-    <p class="note" id="noteA">First time: bar 16 is E♭7♭9 into the bridge (play E♭7, skip the ♭9). Last time: bar 15 is E♭6, bar 16 is F-7 B♭7, or end on E♭6. Changing a shape in one bar changes every bar with that chord.</p>
+    <p class="note" id="noteA">First time: bar 16 is E♭7♭9 into the bridge (play E♭7, skip the ♭9). Last time: bar 15 is E♭6, bar 16 is F-7 B♭7, or end on E♭6. Changing a shape in one bar changes every bar with that chord, unless you tick “Just this bar” under it.</p>
   </section>
 
   <section class="sheet" id="sheetB">
@@ -530,7 +535,25 @@ const storeKey = () => STYLE === "mixed" ? (KEY === "Eb" ? "ira-voicings-v1" : "
 try { const sk = localStorage.getItem("ira-key"); if (sk && KEYS.some(x => x.id === sk)) setKey(sk); } catch (e) {}
 const LAYOUT = "ira-cheat-layout";
 let picks = {};
-function loadPicks() { try { picks = JSON.parse(localStorage.getItem(storeKey()) || "{}") || {}; } catch (e) { picks = {}; } }
+/* Per-bar overrides: a bar with "Just this bar" ticked keeps its own shape. Stored as {slot: {k, i}}. */
+const overKey = () => storeKey() + "-bars";
+let over = {};
+function loadOver() { try { over = JSON.parse(localStorage.getItem(overKey()) || "{}") || {}; } catch (e) { over = {}; } }
+function saveOver() { try { localStorage.setItem(overKey(), JSON.stringify(over)); } catch (e) {} }
+const slotOf = (bars, i, j) => bars === A_BARS ? `A${i}.${j}` : bars === B_BARS ? `B${i}.${j}` : null;
+const ownAt = (slot, k) => { const o = slot && over[slot]; return !!(o && o.k === k && o.i < optsFor(k).length); };
+const pickAt = (slot, k) => ownAt(slot, k) ? over[slot].i : pick(k);
+function ownCells(box) {
+  Object.keys(over).sort((a, b) => (a[0] === b[0] ? parseFloat(a.slice(1)) - parseFloat(b.slice(1)) : a < b ? -1 : 1)).forEach(slot => {
+    const k = over[slot].k; if (!ownAt(slot, k)) return;
+    const i = parseInt(slot.slice(1), 10), n = slot[0] === "A" ? i + 1 : A_BARS.length + i + 1;
+    const v = voicing(k, over[slot].i), cell = h("div", "cell");
+    const sym = h("div", "sym"); sym.innerHTML = `${v.disp} <small>bar ${n}</small>`;
+    cell.append(sym, diagram(v), h("div", "tab", tabString(v.frets)));
+    box.appendChild(cell);
+  });
+}
+function loadPicks() { try { picks = JSON.parse(localStorage.getItem(storeKey()) || "{}") || {}; } catch (e) { picks = {}; } loadOver(); }
 loadPicks();
 const pick = k => { const i = picks[k] ?? defaults()[k]; return i < optsFor(k).length ? i : 0; };
 function save() { try { localStorage.setItem(storeKey(), JSON.stringify(picks)); } catch (e) {} }
@@ -601,27 +624,42 @@ function moveText(prev, cur) {
   if (d === 0) return "same spot";
   return (d > 0 ? "↑" : "↓") + Math.abs(d);
 }
-function step(k, dir, focusId) {
+function step(k, dir, focusId, slot) {
   const n = optsFor(k).length;
-  picks[k] = (pick(k) + dir + n) % n;
-  save(); renderAll();
+  if (ownAt(slot, k)) { over[slot].i = (over[slot].i + dir + n) % n; saveOver(); }
+  else { picks[k] = (pick(k) + dir + n) % n; save(); }
+  renderAll();
   const f = document.getElementById(focusId); if (f) f.focus({preventScroll: true});
 }
-function clicker(k, idBase, v) {
+function clicker(k, idBase, v, slot) {
   const box = h("div", "clicker");
   const prev = h("button", "", "‹"), next = h("button", "", "›");
   prev.type = next.type = "button";
   prev.id = idBase + "-p"; next.id = idBase + "-n";
   prev.setAttribute("aria-label", `Previous shape for ${nameOf(k)}`);
   next.setAttribute("aria-label", `Next shape for ${nameOf(k)}`);
-  prev.addEventListener("click", () => step(k, -1, prev.id));
-  next.addEventListener("click", () => step(k, 1, next.id));
-  box.append(prev, h("span", "pos", `${pick(k) + 1}/${v.n}`), next);
+  prev.addEventListener("click", () => step(k, -1, prev.id, slot));
+  next.addEventListener("click", () => step(k, 1, next.id, slot));
+  box.append(prev, h("span", "pos", `${pickAt(slot, k) + 1}/${v.n}`), next);
   return box;
 }
-function voiceBlock(item, v, idBase) {
+function voiceBlock(item, v, idBase, slot) {
   const c = h("div", "voice");
-  c.append(h("div", "sym", item.d), diagram(v), h("div", "tab", tabString(v.frets)), clicker(item.k, idBase, v), h("div", "fam", v.famName));
+  c.append(h("div", "sym", item.d), diagram(v), h("div", "tab", tabString(v.frets)), clicker(item.k, idBase, v, slot));
+  if (slot) {
+    const own = ownAt(slot, item.k), lab = h("label", "own no-print"), cb = document.createElement("input");
+    cb.type = "checkbox"; cb.id = idBase + "-own"; cb.checked = own;
+    cb.addEventListener("change", () => {
+      if (cb.checked) over[slot] = {k: item.k, i: pick(item.k)}; else delete over[slot];
+      saveOver(); renderAll();
+      const f = document.getElementById(cb.id); if (f) f.focus({preventScroll: true});
+    });
+    lab.title = "Give this bar its own shape. Other bars with this chord won't change.";
+    lab.append(cb, document.createTextNode("Just this bar"));
+    c.appendChild(lab);
+    if (own) c.classList.add("is-own");
+  }
+  c.appendChild(h("div", "fam", v.famName));
   return c;
 }
 
@@ -632,16 +670,16 @@ function renderGrid(gridId, bars, prevPos, travelId) {
   bars.forEach((b, i) => {
     const items = barItems(b);
     const bar = h("div", "bar");
-    const vs = items.map(it => voicing(it.k, pick(it.k)));
+    const vs = items.map((it, j) => voicing(it.k, pickAt(slotOf(bars, i, j), it.k)));
     const moves = [];
     vs.forEach(v => { if (prev !== null) travel += Math.abs(v.pos - prev); moves.push(moveText(prev, v.pos)); prev = v.pos; });
     const num = h("div", "num");
     num.append(h("span", "", String(i + 1)), h("span", "move", moves[0] || ""));
     bar.appendChild(num);
-    if (vs.length === 1) bar.appendChild(voiceBlock(items[0], vs[0], `${gridId}-${i}-0`));
+    if (vs.length === 1) bar.appendChild(voiceBlock(items[0], vs[0], `${gridId}-${i}-0`, slotOf(bars, i, 0)));
     else {
       const pair = h("div", "pair");
-      vs.forEach((v, j) => pair.appendChild(voiceBlock(items[j], v, `${gridId}-${i}-${j}`)));
+      vs.forEach((v, j) => pair.appendChild(voiceBlock(items[j], v, `${gridId}-${i}-${j}`, slotOf(bars, i, j))));
       bar.appendChild(pair);
     }
     grid.appendChild(bar);
@@ -687,12 +725,12 @@ function csRows(sections, withDiagrams) {
         if (!withDiagrams) {
           cell.appendChild(h("div", "sym" + (items.length > 1 ? " two" : ""), items.map(x => x.d).join("  ")));
         } else if (items.length === 1) {
-          const v = voicing(items[0].k, pick(items[0].k));
+          const v = voicing(items[0].k, pickAt(slotOf(bars, r + j, 0), items[0].k));
           cell.append(h("div", "sym", items[0].d), diagram(v), h("div", "tab", tabString(v.frets)));
         } else {
           cell.appendChild(h("div", "sym two", items.map(x => x.d).join("  ")));
           const pair = h("div", "pair");
-          items.forEach(it => { const v = voicing(it.k, pick(it.k)); const c = h("div"); c.append(diagram(v), h("div", "tab", tabString(v.frets))); pair.appendChild(c); });
+          items.forEach((it, q) => { const v = voicing(it.k, pickAt(slotOf(bars, r + j, q), it.k)); const c = h("div"); c.append(diagram(v), h("div", "tab", tabString(v.frets))); pair.appendChild(c); });
           cell.appendChild(pair);
         }
         if (label === "A" && r + j === 15 && bars === A_LAST) cell.appendChild(h("div", "alt", "or end on " + nameOf("Eb6")));
@@ -747,6 +785,7 @@ function renderCheat() {
     cell.append(h("div", "sym", v.disp), diagram(v), h("div", "tab", tabString(v.frets)));
     key3.appendChild(cell);
   });
+  ownCells(key3);
   c3.append(key3, csLegend());
   const f3 = h("div", "cs-foot");
   f3.innerHTML = `<span><b>T = tag</b> (optional): repeat the last 8 bars to end, finishing on ${N("Eb6")}.</span><span>${playAs()} Fallback: if a shape won't come in time, play just the root on beat 1.</span>`;
@@ -779,7 +818,7 @@ const N = (k, s) => nameOf(k, s);
 const playAs = () => `${N("Eb7", "7♭9")} → play ${N("Eb7")}.`;
 function renderText() {
   document.getElementById("keyLabel").textContent = keyName();
-  document.getElementById("noteA").textContent = `First time: bar 16 is ${N("Eb7", "7♭9")} into the bridge (play ${N("Eb7")}, skip the ♭9). Last time: bar 15 is ${N("Eb6")}, bar 16 is ${N("F-7")} ${N("Bb7")}, or end on ${N("Eb6")}. Changing a shape in one bar changes every bar with that chord.`;
+  document.getElementById("noteA").textContent = `First time: bar 16 is ${N("Eb7", "7♭9")} into the bridge (play ${N("Eb7")}, skip the ♭9). Last time: bar 15 is ${N("Eb6")}, bar 16 is ${N("F-7")} ${N("Bb7")}, or end on ${N("Eb6")}. Changing a shape in one bar changes every bar with that chord, unless you tick “Just this bar” under it.`;
   document.getElementById("noteB").textContent = `Two ii-V-Is to ${N("Gbmaj7", "")} (a minor 3rd up), home to ${keyName()}, then a ii-V-I to ${N("Cmaj7", "")} (a minor 3rd down). Bar 14 is a plain ${N("G")} (major chord, no 7th), as on the lead sheet. If you want more pull into ${N("Cmaj7")}, add the 7th and play ${N("G")}7.`;
   document.getElementById("refMap").innerHTML =
     `<li><b>A:</b> ${keyName()} major 4 bars → ${keyName()} minor 4 bars → ${N("F-7b5")} ${N("Bb7")} ${N("G-7b5")} ${N("C7")} → ${N("F-7")} ${N("Bb7")} ${keyName()}</li>` +
@@ -829,7 +868,7 @@ styleSel.value = STYLE;
 styleSel.addEventListener("change", () => { setStyle(styleSel.value); try { localStorage.setItem("ira-style", STYLE); } catch (e) {} loadPicks(); renderAll(); });
 keySel.addEventListener("change", () => { setKey(keySel.value); try { localStorage.setItem("ira-key", KEY); } catch (e) {} loadPicks(); renderAll(); });
 loadPicks();
-document.getElementById("reset").addEventListener("click", () => { picks = {}; save(); renderAll(); });
+document.getElementById("reset").addEventListener("click", () => { picks = {}; over = {}; save(); saveOver(); renderAll(); });
 document.getElementById("lay3").addEventListener("click", () => setLayout("3"));
 document.getElementById("lay4").addEventListener("click", () => setLayout("4"));
 const lyrBox = document.getElementById("lyrPaste");
