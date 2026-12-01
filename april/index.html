@@ -269,7 +269,7 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
       <span class="travel" id="travelB"></span>
     </div>
     <div class="grid" id="gridB"></div>
-    <p class="note" id="noteB">Two ii-V-Is to G♭ (a minor 3rd up), home to E♭, then a ii-V-I to C (a minor 3rd down). Bar 14 just says G on the lead sheet; G7 fits and pulls to Cmaj7.</p>
+    <p class="note" id="noteB">Two ii-V-Is to G♭ (a minor 3rd up), home to E♭, then a ii-V-I to C (a minor 3rd down). Bar 14 is a plain G (major chord, no 7th), as on the lead sheet.</p>
   </section>
 
   <section class="sheet print-only" id="sheetRef">
@@ -299,34 +299,42 @@ section.sheet { background: var(--paper); border: 1px solid var(--line); border-
 const OPEN = [4, 9, 2, 7, 11, 4]; // low E, A, D, G, B, high e
 const IV = {0: "1", 1: "b9", 2: "9", 3: "b3", 4: "3", 5: "4", 6: "b5", 7: "5", 8: "#5", 9: "6", 10: "b7", 11: "7"};
 const TONES = {
+  maj: ["1", "3", "5"],
   maj7: ["1", "3", "5", "7"], "6": ["1", "3", "5", "6"], m7: ["1", "b3", "5", "b7"],
   m6: ["1", "b3", "5", "6"], "7": ["1", "3", "5", "b7"], m7b5: ["1", "b3", "b5", "b7"]
 };
-const SUF = {maj7: "maj7", "6": "6", m7: "-7", m6: "-6", "7": "7", m7b5: "-7♭5"};
+const SUF = {maj7: "maj7", "6": "6", m7: "-7", m6: "-6", "7": "7", m7b5: "-7♭5", maj: ""};
 // Movable shape families: offsets per string (low E..high e) from the root fret on the root string.
 const FAM = {
   shell6: {name: "Shell · root on E", rs: 0, t: {
+    maj: [0, 2, 2, 1, null, null],
     maj7: [0, null, 1, 1, null, null], "7": [0, null, 0, 1, null, null], m7: [0, null, 0, 0, null, null],
     "6": [0, null, -1, 1, null, null], m6: [0, null, -1, 0, null, null], m7b5: [0, null, 0, 0, -1, null]}},
   shell5: {name: "Shell · root on A", rs: 1, t: {
+    maj: [null, 0, 2, 2, 2, null],
     maj7: [null, 0, -1, 1, null, null], "7": [null, 0, -1, 0, null, null], m7: [null, 0, -2, 0, null, null],
     "6": [null, 0, -1, -1, null, null], m6: [null, 0, -2, -1, null, null], m7b5: [null, 0, 1, 0, 1, null]}},
   skip5: {name: "Skip-string · root on A", t: {
     maj7: [null, 0, null, 1, 2, null], "7": [null, 0, null, 0, 2, null], m7: [null, 0, null, 0, 1, null],
     "6": [null, 0, null, -1, 2, null], m6: [null, 0, null, -1, 1, null], m7b5: [null, 0, null, 0, 1, -1]}},
   barreE: {name: "Barre · root on E", t: {
+    maj: [0, 2, 2, 1, 0, 0],
     maj7: [0, null, 1, 1, 0, null], "7": [0, 2, 0, 1, 0, 0], m7: [0, 2, 0, 0, 0, 0],
     "6": [0, null, -1, 1, 0, null], m6: [0, null, -1, 0, 0, null], m7b5: [0, null, 0, 0, -1, null]}},
   barreA: {name: "Barre · root on A", t: {
+    maj: [null, 0, 2, 2, 2, 0],
     maj7: [null, 0, 2, 1, 2, 0], "7": [null, 0, 2, 0, 2, 0], m7: [null, 0, 2, 0, 1, 0],
     "6": [null, 0, 2, 2, 2, 2], m6: [null, 0, 2, -1, 1, null]}},
   droot: {name: "Top 4 · root on D", rs: 2, t: {
+    maj: [null, null, 0, 2, 3, 2],
     maj7: [null, null, 0, 2, 2, 2], "7": [null, null, 0, 2, 1, 2], m7: [null, null, 0, 2, 1, 1],
     "6": [null, null, 0, 2, 0, 2], m6: [null, null, 0, 2, 0, 1], m7b5: [null, null, 0, 1, 1, 1]}},
   four5: {name: "Shell + 5th · root on A", rs: 1, t: {
+    maj: [null, 0, 2, 2, 2, null],
     maj7: [null, 0, 2, 1, 2, null], "7": [null, 0, 2, 0, 2, null], m7: [null, 0, 2, 0, 1, null],
     "6": [null, 0, 2, -1, 2, null], m6: [null, 0, 2, -1, 1, null], m7b5: [null, 0, 1, 0, 1, null]}},
   four6: {name: "Shell + 5th · root on E", rs: 0, t: {
+    maj: [0, 2, 2, 1, null, null],
     maj7: [0, null, 1, 1, 0, null], "7": [0, null, 0, 1, 0, null], m7: [0, null, 0, 0, 0, null],
     "6": [0, null, -1, 1, 0, null], m6: [0, null, -1, 0, 0, null], m7b5: [0, null, 0, 0, -1, null]}},
   eric6top: {name: "Eric's pick · root on A, top 3 barred", t: {"6": [null, 0, null, 2, 2, 2]}},
@@ -348,6 +356,8 @@ const LIB = [
   {pc: 9, q: "7", f: [null, 0, 2, 0, 2, 0]}, {pc: 11, q: "7", f: [null, 2, 1, 2, 0, 2]},
   {pc: 0, q: "7", f: [null, 3, 2, 3, 1, 0]}, {pc: 2, q: "7", f: [null, null, 0, 2, 1, 2]},
   {pc: 4, q: "7", f: [0, 2, 0, 1, 0, 0]}, {pc: 7, q: "7", f: [3, 2, 0, 0, 0, 1]},
+  {pc: 0, q: "maj", f: [null, 3, 2, 0, 1, 0]}, {pc: 2, q: "maj", f: [null, null, 0, 2, 3, 2]},
+  {pc: 4, q: "maj", f: [0, 2, 2, 1, 0, 0]}, {pc: 7, q: "maj", f: [3, 2, 0, 0, 0, 3]}, {pc: 9, q: "maj", f: [null, 0, 2, 2, 2, 0]},
   {pc: 2, q: "m7b5", f: [null, null, 0, 1, 1, 1]}, {pc: 9, q: "m7b5", f: [null, 0, 1, 0, 1, null]},
   {pc: 4, q: "m7b5", f: [0, 1, 2, 0, 3, 0]}
 ];
@@ -369,13 +379,13 @@ const CHORDS = {
   "Gbmaj7": ["G", 6, "maj7", [["shell6", 2], ["barreE", 2], ["droot", 4], ["shell5", 9], ["skip5", 9]]],
   "Gb6":    ["G", 6, "6", [["shell6", 2], ["droot", 4], ["shell5", 9], ["barreE", 2], ["skip5", 9]]],
   "D-7":    ["D", 2, "m7", [["shell5", 5], ["skip5", 5], ["droot", 0], ["barreA", 5], ["shell6", 10]]],
-  "G7":     ["G", 7, "7", [["shell6", 3], ["open", [3, 2, 0, 0, 0, 1]], ["barreE", 3], ["shell5", 10], ["droot", 5]]],
+  "G":      ["G", 7, "maj", [["shell6", 3], ["open", [3, 2, 0, 0, 0, 3]], ["barreE", 3], ["barreA", 10], ["droot", 5]]],
   "Cmaj7":  ["C", 0, "maj7", [["shell5", 3], ["open", [null, 3, 2, 0, 0, 0]], ["skip5", 3], ["shell6", 8], ["barreA", 3]]]
 };
 const A_BARS = ["Ebmaj7", "Eb6", "Ebmaj7", "Eb6", "Eb-7", "Eb-6", "Eb-7", "Eb-6",
   "F-7b5", "Bb7", "G-7b5", "C7", "F-7", "Bb7", "Ebmaj7", {k: "Eb7", s: "7♭9"}];
 const B_BARS = ["Ab-7", "Db7", "Gbmaj7", "Eb-7", "Ab-7", "Db7", "Gbmaj7", "Gb6",
-  "F-7", "Bb7", "Ebmaj7", "Eb6", "D-7", {k: "G7", s: ""}, "Cmaj7", ["F-7", "Bb7"]];
+  "F-7", "Bb7", "Ebmaj7", "Eb6", "D-7", "G", "Cmaj7", ["F-7", "Bb7"]];
 const A_LAST = A_BARS.slice(0, 14).concat(["Eb6", ["F-7", "Bb7"]]);
 
 const KEYS = [
@@ -766,11 +776,11 @@ function setLayout(l) {
 }
 
 const N = (k, s) => nameOf(k, s);
-const playAs = () => `${N("Eb7", "7♭9")} → play ${N("Eb7")}. ${N("G7", "")} → play ${N("G7")}.`;
+const playAs = () => `${N("Eb7", "7♭9")} → play ${N("Eb7")}.`;
 function renderText() {
   document.getElementById("keyLabel").textContent = keyName();
   document.getElementById("noteA").textContent = `First time: bar 16 is ${N("Eb7", "7♭9")} into the bridge (play ${N("Eb7")}, skip the ♭9). Last time: bar 15 is ${N("Eb6")}, bar 16 is ${N("F-7")} ${N("Bb7")}, or end on ${N("Eb6")}. Changing a shape in one bar changes every bar with that chord.`;
-  document.getElementById("noteB").textContent = `Two ii-V-Is to ${N("Gbmaj7", "")} (a minor 3rd up), home to ${keyName()}, then a ii-V-I to ${N("Cmaj7", "")} (a minor 3rd down). Bar 14 just says ${N("G7", "")} on the lead sheet; ${N("G7")} fits and pulls to ${N("Cmaj7")}.`;
+  document.getElementById("noteB").textContent = `Two ii-V-Is to ${N("Gbmaj7", "")} (a minor 3rd up), home to ${keyName()}, then a ii-V-I to ${N("Cmaj7", "")} (a minor 3rd down). Bar 14 is a plain ${N("G")} (major chord, no 7th), as on the lead sheet. If you want more pull into ${N("Cmaj7")}, add the 7th and play ${N("G")}7.`;
   document.getElementById("refMap").innerHTML =
     `<li><b>A:</b> ${keyName()} major 4 bars → ${keyName()} minor 4 bars → ${N("F-7b5")} ${N("Bb7")} ${N("G-7b5")} ${N("C7")} → ${N("F-7")} ${N("Bb7")} ${keyName()}</li>` +
     `<li><b>Bridge:</b> ii-V-I to ${N("Gbmaj7", "")} twice → back to ${keyName()} → ii-V-I to ${N("Cmaj7", "")} → ${N("F-7")} ${N("Bb7")}</li>` +
