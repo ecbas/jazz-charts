@@ -58,7 +58,17 @@
       b24 = bar.querySelector(".m24"), tapB = bar.querySelector(".mtap"), dots = bar.querySelectorAll(".mdot");
 
   function show() { range.value = bpm; val.textContent = bpm; b24.setAttribute("aria-pressed", only24 ? "true" : "false"); }
-  function setBpm(v) { bpm = clamp(v); show(); save(); }
+  function setBpm(v) { bpm = clamp(v); show(); save(); if (running) redo(); }
+  // Clicks are booked up to a second ahead; on a tempo or 2-and-4 change, drop the booked ones and rebook.
+  function redo() {
+    var now = ctx.currentTime, keep = [], cut = null;
+    queue.forEach(function (q) {
+      if (q[0] > now + 0.05) { if (!cut) cut = q; if (q[2]) q[2].disconnect(); }
+      else keep.push(q);
+    });
+    if (cut) { beat -= queue.length - keep.length; next = cut[0]; }
+    queue = keep; schedule();
+  }
   show();
 
   var ctx = null, timer = null, running = false, beat = 0, next = 0, queue = [];
@@ -69,14 +79,19 @@
     g.gain.exponentialRampToValueAtTime(accent ? 0.6 : 0.35, t + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.06);
+    return g;
   }
   function schedule() {
-    var ahead = document.hidden ? 1.5 : 0.12;
-    while (next < ctx.currentTime + ahead) {
+    // Schedule clicks well ahead so the page redrawing (e.g. changing a shape) can't make them late.
+    var now = ctx.currentTime, ahead = document.hidden ? 1.5 : 1.0;
+    // If the page was busy for longer than that, skip the missed beats instead of playing them all at once.
+    while (next < now - 0.02) { next += 60 / bpm; beat++; }
+    while (next < now + ahead) {
       var b = beat % 4;
-      if (only24) { if (b % 2 === 1) click(next, false); }
-      else click(next, b === 0);
-      queue.push([next, b]);
+      var g = null;
+      if (only24) { if (b % 2 === 1) g = click(next, false); }
+      else g = click(next, b === 0);
+      queue.push([next, b, g]);
       next += 60 / bpm; beat++;
     }
   }
@@ -101,7 +116,7 @@
   playB.addEventListener("click", function () { running ? stop() : start(); });
   range.addEventListener("input", function () { setBpm(+range.value); });
   bar.querySelectorAll(".mstep").forEach(function (b) { b.addEventListener("click", function () { setBpm(bpm + +b.getAttribute("data-d")); }); });
-  b24.addEventListener("click", function () { only24 = !only24; show(); save(); });
+  b24.addEventListener("click", function () { only24 = !only24; show(); save(); if (running) redo(); });
   var taps = [];
   tapB.addEventListener("click", function () {
     var t = performance.now();
