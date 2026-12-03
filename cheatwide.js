@@ -27,11 +27,26 @@
     ".paper.wide .cs-row{flex:1 0 auto;grid-template-columns:1.7em repeat(8,minmax(0,1fr))}",
     ".paper.wide .cs-row.four{grid-template-columns:1.7em repeat(4,minmax(0,1fr))}",
     ".paper.wide .cs-lyr{flex:0 0 auto}",
-    ".paper.wide .cs-row .lab{font-size:1.05rem}",
-    ".paper.wide .cs-bar{position:relative;align-content:center;padding:10px 4px 4px}",
-    ".paper.wide .cs-bar .n{position:absolute;top:2px;left:4px;font-size:.62rem}",
-    ".paper.wide .cs-bar .sym{font-size:calc(2.1rem * var(--cw-f));line-height:1.1;overflow:hidden}",
+    /* iReal-style grid: bar lines only, chords at the left of the bar, % for a repeated bar, boxed section letters, double bar lines between sections */
+    ".paper.wide .cs-lines{border-top:0}",
+    ".paper.wide .cs-row{border-bottom:0;padding:3px 0}",
+    ".paper.wide .cs-row .lab{font-size:1rem;display:flex;align-items:flex-start;justify-content:center;padding-top:4px}",
+    ".paper.wide .cs-row .lab b{background:var(--ink);color:var(--paper);padding:1px 4px;line-height:1.1}",
+    ".paper.wide .cs-bar{position:relative;align-content:center;padding:6px 4px 2px 7px;border-left:2px solid var(--ink)}",
+    ".paper.wide .cs-bar:last-child{border-right:2px solid var(--ink)}",
+    ".paper.wide .cs-row.secstart .cs-bar:first-of-type{border-left:6px double var(--ink)}",
+    ".paper.wide .cs-row.secend .cs-bar:last-child{border-right:6px double var(--ink)}",
+    ".paper.wide .cs-bar.phrase{border-left-width:2px}",
+    ".paper.wide .cs-row.secstart .cs-bar.phrase:first-of-type{border-left-width:6px}",
+    ".paper.wide .cs-bar .n{position:absolute;top:1px;right:4px;left:auto;font-size:.58rem}",
+    ".paper.wide .cs-bar .sym{font-size:calc(2.1rem * var(--cw-f));line-height:1.1;overflow:hidden;text-align:left;display:flex;align-items:center}",
     ".paper.wide .cs-bar .sym.two{font-size:calc(1.6rem * var(--cw-f))}",
+    ".paper.wide .ch{display:inline-flex;align-items:baseline;white-space:nowrap}",
+    ".paper.wide .ch .acc{font-size:.62em;align-self:flex-start;margin-top:.05em}",
+    ".paper.wide .ch .q{font-size:.6em;margin-left:.04em}",
+    ".paper.wide .ch .sl{font-size:.5em;margin-left:.06em;position:relative;top:.3em}",
+    ".paper.wide .sym .half{flex:0 0 auto;min-width:50%;padding-right:.25em}",
+    ".paper.wide .sym .rep{font-size:.8em;padding-left:28%;font-family:var(--body);font-weight:700}",
     ".paper.wide .cs-bar .alt{font-size:.62rem}",
     ".paper.wide>.cw-side{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}",
     ".paper.wide .cs-key,.paper.wide .cs-key.tight{grid-template-columns:repeat(auto-fit,var(--kw,120px));justify-content:space-evenly;gap:6px 8px}",
@@ -129,6 +144,44 @@
       row.parentNode.insertBefore(row2, after.nextSibling);
     });
   }
+  // iReal-style chord names in the grid (spelled out: maj7, m7, m7♭5).
+  function chordHTML(t) {
+    t = t.trim();
+    var m = /^([A-G])([♯♭]?)(.*)$/.exec(t);
+    if (!m) return t;
+    var rest = m[3].replace(/^-7♭5/, "m7♭5").replace(/^-/, "m"), sl = "";
+    var k = rest.indexOf("/");
+    if (k >= 0) { sl = rest.slice(k); rest = rest.slice(0, k); }
+    return '<span class="ch">' + m[1] + (m[2] ? '<span class="acc">' + m[2] + "</span>" : "") +
+      (rest ? '<span class="q">' + rest + "</span>" : "") + (sl ? '<span class="sl">' + sl + "</span>" : "") + "</span>";
+  }
+  function irealize() {
+    var rows = Array.prototype.slice.call(cs3.querySelectorAll(":scope > .cs-lines > .cs-row"));
+    rows.forEach(function (row, i) {
+      var lab = row.querySelector(".lab");
+      var start = i === 0 || (lab && !lab.classList.contains("blank") && lab.textContent.trim() !== "");
+      row.classList.toggle("secstart", !!start);
+      if (lab && start && !lab.querySelector("b") && lab.textContent.trim()) { var b = document.createElement("b"); b.textContent = lab.textContent.trim(); lab.textContent = ""; lab.appendChild(b); }
+    });
+    rows.forEach(function (row, i) { row.classList.toggle("secend", i === rows.length - 1 || rows[i + 1].classList.contains("secstart")); });
+    // Shape names spelled the same way (C-7 → Cm7).
+    cs3.querySelectorAll(".cs-key .sym").forEach(function (x) {
+      var t = x.firstChild; if (t && t.nodeType === 3) t.nodeValue = t.nodeValue.replace(/^([A-G][♯♭]?)-/, "$1m");
+    });
+    var prev = null;
+    rows.forEach(function (row) {
+      row.querySelectorAll(".cs-bar").forEach(function (bar, j) {
+        var sym = bar.querySelector(".sym"); if (!sym) { prev = null; return; }
+        var txt = sym.getAttribute("data-t");
+        if (txt === null) { txt = sym.textContent; sym.setAttribute("data-t", txt); }
+        if (txt.trim() === "N.C.") { prev = txt; return; }
+        if (j > 0 && prev !== null && txt === prev && !bar.querySelector(".alt")) sym.innerHTML = '<span class="rep">%</span>';
+        else if (sym.classList.contains("two")) sym.innerHTML = txt.split(/\s{2,}/).map(function (c) { return '<span class="half">' + chordHTML(c) + "</span>"; }).join("");
+        else sym.innerHTML = chordHTML(txt);
+        prev = txt;
+      });
+    });
+  }
   // Make the shape diagrams and chord names as big as the space allows without spilling over.
   function autofit() {
     var side = cs3.querySelector(":scope > .cw-side"), lines = cs3.querySelector(":scope > .cs-lines");
@@ -170,13 +223,15 @@
       return a;
     }
     // Try a few splits between the chord grid and the shapes; keep the one where both read biggest.
-    var best = null;
+    // Big chord names first (Eric's pick), as long as the shape diagrams stay readable (at least ~1 inch wide).
+    var best = null, fallback = null;
     ["1.5fr", "1.2fr", "0.95fr"].forEach(function (cl) {
       cs3.style.setProperty("--cl", cl);
-      var kw = bestKw(), f = bestF();
-      var score = Math.min(kw / 125, f / 1.5) + 0.1 * (kw / 125 + f / 1.5);
-      if (!best || score > best.score) best = {cl: cl, kw: kw, f: f, score: score};
+      var kw = bestKw(), f = bestF(), c = {cl: cl, kw: kw, f: f, score: Math.min(kw / 125, f / 1.5)};
+      if (kw >= 96 && (!best || f > best.f + 0.02 || (Math.abs(f - best.f) <= 0.02 && kw > best.kw))) best = c;
+      if (!fallback || c.score > fallback.score) fallback = c;
     });
+    best = best || fallback;
     cs3.style.setProperty("--cl", best.cl);
     cs3.style.setProperty("--kw", best.kw + "px");
     cs3.style.setProperty("--cw-f", best.f.toFixed(3));
@@ -189,7 +244,7 @@
   var obs = new MutationObserver(function () { layout(); });
   function layout() {
     obs.disconnect();
-    if (isWide() || open) { wrapSide(); splitRows(); fit(); }
+    if (isWide() || open) { wrapSide(); splitRows(); irealize(); fit(); }
     else if (cs3.querySelector(":scope > .cw-side")) { unwrapSide(); if (typeof renderCheat === "function") renderCheat(); }
     obs.observe(cs3, {childList: true});
   }
