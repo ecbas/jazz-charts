@@ -1,4 +1,4 @@
-"""Build the Doxy and F-blues guitar pages from the Smack Dab page (same engine).
+"""Build the Doxy, F-blues and My Baby Just Cares For Me guitar pages from the Smack Dab page (same engine).
 
 Run from the repo root:  python3 tools/make_jazz_pages.py
 """
@@ -75,7 +75,81 @@ SONGS = {
         home_desc='<span>12-bar jazz blues · comping + blues-scale solo · play-along at ♩ = 120</span>',
         presets='{"F|shells": {"Am7": "5x55xx"}}',
     ),
+    "mybaby": dict(
+        title="My Baby Just Cares For Me Voicings", h1="My Baby Just Cares For Me", prefix="mbcfm",
+        sub="Walter Donaldson · 32 bars (A B C D) · medium swing · Use ‹ › in any bar to flip through shapes",
+        home=("A", 9), home_key="A", key_note="  (chart key)",
+        chords='''  "Amaj7":  ["A", 9, "maj7", [["shell6", 5], ["bE", 5], ["shell5", 12], ["barreA", 12], ["droot", 7]]],
+  "Bm7":    ["B", 11, "m7", [["shell5", 2], ["barreA", 2], ["shell6", 7], ["bE", 7], ["droot", 9]]],
+  "E7":     ["E", 4, "7", [["shell5", 7], ["barreA", 7], ["shell6", 12], ["bE", 12], ["droot", 2]]],
+  "G#m7b5": ["G", 8, "m7b5", [["shell6", 4], ["shell5", 11], ["droot", 6], ["barreA", 11]]],
+  "C#7":    ["C", 1, "7", [["shell5", 4], ["barreA", 4], ["shell6", 9], ["bE", 9], ["droot", 11]]],
+  "F#m7":   ["F", 6, "m7", [["shell6", 2], ["bE", 2], ["shell5", 9], ["barreA", 9], ["droot", 4]]],
+  "B7":     ["B", 11, "7", [["shell5", 2], ["barreA", 2], ["shell6", 7], ["bE", 7], ["droot", 9]]],
+  "Dmaj7":  ["D", 2, "maj7", [["shell5", 5], ["barreA", 5], ["shell6", 10], ["bE", 10], ["droot", 0]]],
+  "E7/G#":  ["E", 4, "7/3", [["shell6", 0], ["droot", 2], ["bE", 0]]],
+  "G7":     ["G", 7, "7", [["shell6", 3], ["bE", 3], ["shell5", 10], ["barreA", 10], ["droot", 5]]],
+  "F#7":    ["F", 6, "7", [["shell6", 2], ["bE", 2], ["shell5", 9], ["barreA", 9], ["droot", 4]]],
+  "A6":     ["A", 9, "6", [["shell5", 12], ["barreA", 12], ["shell6", 5], ["bE", 5], ["droot", 7]]]''',
+        bars_a='["Amaj7", ["Bm7", "E7"], "Amaj7", ["Bm7", "E7"], "Amaj7", ["Bm7", "E7"], "Bm7", "E7", "G#m7b5", {k: "C#7", s: "7♭9"}, "F#m7", "F#m7", "B7", "B7", "Bm7", "E7"]',
+        bars_b='["Amaj7", ["Bm7", "E7"], "Amaj7", ["Bm7", "E7"], "Amaj7", ["Bm7", "E7"], "Dmaj7", "Dmaj7", "Dmaj7", "E7/G#", ["Amaj7", "G7"], "F#7", "Bm7", "E7", "A6", "A6"]',
+        head_a="A and B <small>(bars 1–16)</small>", head_b="C and D <small>(bars 17–32)</small>",
+        rows='[["A", A_BARS.slice(0, 4)], ["", A_BARS.slice(4, 8)], ["B", A_BARS.slice(8, 12)], ["", A_BARS.slice(12)], ["C", B_BARS.slice(0, 4)], ["", B_BARS.slice(4, 8)], ["D", B_BARS.slice(8, 12)], ["", B_BARS.slice(12)]]',
+        rows4='[[["A", "B"], A_BARS], [["C", "D"], B_BARS]]',
+        blues=("A", 9),
+        scale='[[0, "1"], [2, "2"], [4, "3"], [7, "5"], [9, "6"]]', box_off=-1, hi="3", letters="[0, 1, 2, 4, 5]",
+        scale_title='`${bl} major pentatonic: ${bluesNotes()} (orange = the 3rd, a good note to land on)`',
+        cheat_scale='`${bluesRoot().name} major pentatonic: ${bluesNotes()}. Square = root, orange = 3rd.`',
+        card3_h="3. Road map",
+        rules="""          <li>Time first. Steady and simple beats busy.</li>
+          <li>Shells (3 strings) stay out of the singer's way.</li>
+          <li>Play less while the melody is going; fill the gaps between phrases.</li>""",
+        note_a='`A (bars 1–8) rocks between ${N("Amaj7")} and ${N("Bm7")} ${N("E7")}, 2 beats each. B (bars 9–16) is the bridge: ${N("G#m7b5")} → ${N("C#7", "7♭9")} → ${N("F#m7")} for 2 bars, ${N("B7")} for 2 bars, then ${N("Bm7")} → ${N("E7")} back home. For ${N("C#7", "7♭9")}, play ${N("C#7")}. Changing a shape in one bar changes every bar with that chord, unless you tick “Just this bar” under it.`',
+        note_b='`C (bars 17–24) starts like A, then lands on ${N("Dmaj7")} for 2 bars. D (bars 25–32): ${N("Dmaj7")} | ${N("E7/G#")} | ${N("Amaj7")} ${N("G7")} | ${N("F#7")} | ${N("Bm7")} | ${N("E7")} | ${N("A6")} for 2 bars. ${N("E7/G#")} is ${N("E7")} with its 3rd in the bass, so the bass lands on ${noteName("G", 8)}, a half step under the ${N("Amaj7", "")} that comes next.`',
+        refmap='''`<li><b>A (1–8):</b> ${N("Amaj7")} | ${N("Bm7")} ${N("E7")}, three times, then ${N("Bm7")} | ${N("E7")}</li>` +
+    `<li><b>B (9–16):</b> ${N("G#m7b5")} | ${N("C#7", "7♭9")} | ${N("F#m7")} ×2 | ${N("B7")} ×2 | ${N("Bm7")} | ${N("E7")}</li>` +
+    `<li><b>C (17–24):</b> like A, then ${N("Dmaj7")} ×2</li>` +
+    `<li><b>D (25–32):</b> ${N("Dmaj7")} | ${N("E7/G#")} | ${N("Amaj7")} ${N("G7")} | ${N("F#7")} | ${N("Bm7")} | ${N("E7")} | ${N("A6")} ×2</li>`''',
+        roadmap='''`<li>Medium swing. Start the metronome around 120 and count off "1, 2, 1-2-3-4".</li>` +
+    `<li>Form: A B C D, 8 bars each (32 bars). C starts just like A.</li>` +
+    `<li>Watch for the turn in D: ${N("Amaj7")} ${N("G7")} → ${N("F#7")} → ${N("Bm7")} ${N("E7")}.</li>` +
+    `<li>Last time through, end on ${N("A6")} and let it ring.</li>`''',
+        foot='`<span><b>Form:</b> A B C D, 8 bars each. Two chords in a bar = 2 beats each. ${N("C#7", "7♭9")} → play ${N("C#7")}. End on ${N("A6")}.</span><span><b>Solo:</b> ${keyName()} major pentatonic.</span>`',
+        cheat_title='`Walter Donaldson · Key of ${keyName()} · 32 bars · medium swing`',
+        solo_tips='''`<li>The ${bl} major pentatonic fits the A and C sections and the ending.</li>` +
+    `<li>On the bridge, play less and land on chord roots (${N("F#m7", "")}, ${N("B7", "")}).</li>` +
+    `<li>Short phrases, then rest. Leave room for the singer.</li>`''',
+        home_desc='<span>32 bars (A B C D) · medium swing · key of A · comping + pentatonic solo</span>',
+        presets='{"A|shells": {"Bm7": "7x77xx", "E7": "x767xx"}}',
+        core_patch=[
+            ('  m6: ["1", "b3", "5", "6"], "7": ["1", "3", "5", "b7"], m7b5: ["1", "b3", "b5", "b7"]\n};',
+             '  m6: ["1", "b3", "5", "6"], "7": ["1", "3", "5", "b7"], m7b5: ["1", "b3", "b5", "b7"],\n  "7/3": ["1", "3", "5", "b7"] // 7th chord with its 3rd in the bass (E7/G♯)\n};'),
+            ('maj: "", dim7: "°7"};', 'maj: "", dim7: "°7", "7/3": "7"};'),
+            ('    maj: [0, 2, 2, 1, null, null], dim7: [0, null, -1, 0, -1, null],\n    maj7: [0, null, 1, 1, null, null],',
+             '    maj: [0, 2, 2, 1, null, null], dim7: [0, null, -1, 0, -1, null], "7/3": [4, null, 2, 4, 3, null],\n    maj7: [0, null, 1, 1, null, null],'),
+            ('    maj: [null, null, 0, 2, 3, 2], dim7: [null, null, 0, 1, 0, 1],',
+             '    maj: [null, null, 0, 2, 3, 2], dim7: [null, null, 0, 1, 0, 1], "7/3": [null, null, 4, 5, 3, 5],'),
+            ('    maj: [0, 2, 2, 1, 0, 0], dim7: [0, null, -1, 0, -1, null],\n    maj7: [0, 2, 1, 1, 0, 0],',
+             '    maj: [0, 2, 2, 1, 0, 0], dim7: [0, null, -1, 0, -1, null], "7/3": [4, null, 2, 4, 3, 0],\n    maj7: [0, 2, 1, 1, 0, 0],'),
+            ('function nameOf(k, suf) { const [letter, pc, q] = CHORDS[k]; return noteName(letter, pc) + (suf === undefined ? SUF[q] : suf); }',
+             'function nameOf(k, suf) {\n  const [letter, pc, q] = CHORDS[k];\n  if (q === "7/3" && suf === undefined) return noteName(letter, pc) + "7/" + noteName(LET[(LET.indexOf(letter) + 2) % 7], (pc + 4) % 12);\n  return noteName(letter, pc) + (suf === undefined ? SUF[q] : suf);\n}'),
+            ('row.appendChild(h("div", "lab" + (r ? " blank" : ""), label));',
+             'row.appendChild(Array.isArray(label) ? h("div", "lab", label[r / per] || "") : h("div", "lab" + (r ? " blank" : ""), label));'),
+            ('"aria-label": `${r.name} blues scale, frets', '"aria-label": `${r.name} major pentatonic, frets'),
+        ],
+    ),
 }
+
+DEF = dict(
+    card3_h="3. Audition road map",
+    rules="""          <li>Time first. Steady and simple beats busy.</li>
+          <li>Shells (3 strings) stay out of the way.</li>
+          <li>Stay quiet enough to hear the bass and drums.</li>""",
+    scale='[[0, "1"], [3, "b3"], [5, "4"], [6, "b5"], [7, "5"], [10, "b7"]]',
+    box_off=0, hi="b5", letters="[0, 2, 3, 3, 4, 6]",
+    scale_title='`${bl} blues scale: ${bluesNotes()} (orange = the "blue note")`',
+    cheat_scale='`${bluesRoot().name} blues scale: ${bluesNotes()}. Square = root, orange = blue note (b5).`',
+)
 
 HOWTO = '''  <section class="sheet" id="howto">
     <div class="sheet-head"><h2>How to play it</h2></div>
@@ -96,13 +170,11 @@ HOWTO = '''  <section class="sheet" id="howto">
         <ul id="soloTips"></ul>
       </div>
       <div class="how-card">
-        <h3>3. Audition road map</h3>
+        <h3>__CARD3_H__</h3>
         <ol id="roadmap"></ol>
         <h3>Three rules</h3>
         <ul>
-          <li>Time first. Steady and simple beats busy.</li>
-          <li>Shells (3 strings) stay out of the way.</li>
-          <li>Stay quiet enough to hear the bass and drums.</li>
+__RULES__
         </ul>
       </div>
     </div>
@@ -116,11 +188,11 @@ function beatRow(id, beats) {
   beats.forEach(([label, cls, n]) => { const b = h("div", "beat " + cls); b.append(h("div", "bn", n), h("div", "bc", label)); row.appendChild(b); });
 }
 // Blues scale (1 b3 4 b5 5 b7), first box with the root on the low E string.
-const BLUES = [[0, "1"], [3, "b3"], [5, "4"], [6, "b5"], [7, "5"], [10, "b7"]];
+const BLUES = __SCALE__;
 function bluesRoot() { return {L: noteName(BLUES_HOME[0], BLUES_HOME[1]).slice(0, 1), name: noteName(BLUES_HOME[0], BLUES_HOME[1]), pc: (BLUES_HOME[1] + semis()) % 12}; }
 function bluesBox() {
   const r = bluesRoot(), byIv = new Map(BLUES.map(([s, l]) => [s, l]));
-  let lo = (r.pc - 4 + 12) % 12; if (lo === 0) lo = 12;
+  let lo = (r.pc - 4 + 12) % 12 + __BOX_OFF__; if (lo <= 0) lo += 12;
   const n = 4, colW = 30, rowH = 17, L = 8, T = 8, W = L + n * colW + 6, H = T + 5 * rowH + 20;
   const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${r.name} blues scale, frets ${lo} to ${lo + 3}`});
   const y = s => T + (5 - s) * rowH;
@@ -131,7 +203,7 @@ function bluesBox() {
     const f = lo + k, iv = (OPEN[s] + f - r.pc + 120) % 12, lab = byIv.get(iv);
     if (!lab) continue;
     const cx = L + (k + 0.5) * colW, cy = y(s);
-    const col = lab === "1" ? "var(--root)" : lab === "b5" ? "var(--third)" : "var(--other)";
+    const col = lab === "1" ? "var(--root)" : lab === "__HI__" ? "var(--third)" : "var(--other)";
     if (lab === "1") el("rect", {x: cx - 7.5, y: cy - 7.5, width: 15, height: 15, rx: 3, fill: col}, svg);
     else el("circle", {cx, cy, r: 7.5, fill: col}, svg);
     el("text", {x: cx, y: cy + 3, "text-anchor": "middle", "font-size": 8.2, "font-weight": 700, fill: "var(--dot-text)", "font-family": "IBM Plex Sans, sans-serif"}, svg, lab);
@@ -140,14 +212,14 @@ function bluesBox() {
 }
 function bluesNotes() {
   const r = bluesRoot(), i = LET.indexOf(r.L);
-  const letters = [0, 2, 3, 3, 4, 6]; // the blue note is spelled as a raised 4th (B♭ blues: E, F blues: B)
+  const letters = __LETTERS__; // letter steps from the root, one per scale note
   return BLUES.map(([s], j) => { const L = LET[(i + letters[j]) % 7], pc = (r.pc + s) % 12; return L + ACC[(pc - NAT[L] + 12) % 12]; }).join(" ");
 }
 function renderHowto() {
   beatRow("beatsFour", [["strum", "hit", "1"], ["strum", "hit accent", "2"], ["strum", "hit", "3"], ["strum", "hit accent", "4"]]);
   beatRow("beatsCharleston", [["hit", "hit accent", "1"], ["", "rest", "&"], ["", "rest", "2"], ["hit", "hit", "&"], ["", "rest", "3"], ["", "rest", "&"], ["", "rest", "4"], ["", "rest", "&"]]);
   const bl = bluesRoot().name;
-  document.getElementById("bluesName").textContent = `${bl} blues scale: ${bluesNotes()} (orange = the "blue note")`;
+  document.getElementById("bluesName").textContent = __SCALE_TITLE__;
   const box = document.getElementById("bluesBox"); box.textContent = ""; box.appendChild(bluesBox());
   document.getElementById("soloTips").innerHTML = __SOLO_TIPS__;
   document.getElementById("roadmap").innerHTML = __ROADMAP__;
@@ -176,7 +248,7 @@ def build(slug, c):
     rep('<div class="lyr-tools no-print" id="lyrTools">', '<div class="lyr-tools no-print" id="lyrTools" hidden>')
     # how-to section
     a = s.index('  <section class="sheet" id="howto">'); b = s.index('  <section class="sheet" id="sheetA">')
-    s = s[:a] + HOWTO + s[b:]
+    s = s[:a] + HOWTO.replace("__CARD3_H__", c.get("card3_h", DEF["card3_h"])).replace("__RULES__", c.get("rules", DEF["rules"])) + s[b:]
     rep('<h2>Verse <small>(bars 1–8; same chords for all 4 verses)</small></h2>', f'<h2>{c["head_a"]}</h2>')
     rep('<h2>Chorus <small>(bars 9–16)</small></h2>', f'<h2>{c["head_b"]}</h2>')
     rep('.beats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }',
@@ -227,7 +299,7 @@ const B_BARS = {c['bars_b']};
   c3.append(key3);
   c3.append(h("p", "cs-key-h", "Soloing"));
   const solo = h("div", "cs-solo"); const sb = h("div"); sb.appendChild(bluesBox());
-  const sp = h("p"); sp.textContent = `${{bluesRoot().name}} blues scale: ${{bluesNotes()}}. Square = root, orange = blue note (b5).`;
+  const sp = h("p"); sp.textContent = {c.get('cheat_scale', DEF['cheat_scale'])};
   solo.append(sb, sp); c3.append(solo, csLegend());
   const f3 = h("div", "cs-foot");
   f3.innerHTML = {c['foot']};
@@ -235,7 +307,7 @@ const B_BARS = {c['bars_b']};
 
   const c4 = document.getElementById("cs4"); c4.textContent = "";
   c4.append(csTitle({c['cheat_title']}));
-  c4.append(csRows([["A", A_BARS], ["B", B_BARS]], true, false));
+  c4.append(csRows({c.get('rows4', '[["A", A_BARS], ["B", B_BARS]]')}, true, false));
   c4.append(csLegend());
   const f4 = h("div", "cs-foot");
   f4.innerHTML = {c['foot']};
@@ -252,7 +324,13 @@ const B_BARS = {c['bars_b']};
     {c['refmap']};
 ''' + s[b:]
     a = s.index("// ---- How to play it ----"); b = s.index("function renderAll() {")
-    s = s[:a] + JS_HOWTO.replace("__SOLO_TIPS__", c["solo_tips"]).replace("__ROADMAP__", c["roadmap"]) + s[b:]
+    js = JS_HOWTO.replace("__SOLO_TIPS__", c["solo_tips"]).replace("__ROADMAP__", c["roadmap"])
+    for kk in ["scale", "box_off", "hi", "letters", "scale_title"]:
+        js = js.replace("__" + kk.upper() + "__", str(c.get(kk, DEF[kk])))
+    s = s[:a] + js + s[b:]
+    if c.get("core_patch"):
+        for a1, b1 in c["core_patch"]:
+            rep(a1, b1)
     rep('const HOME_KEY = "Eb";', f'const HOME_KEY = "{c["home_key"]}";')
     rep('''(x.id === HOME_KEY ? "  (Real Book key)" : "")''', f'''(x.id === HOME_KEY ? "{c['key_note']}" : "")''')
     left = [w for w in ["Smack Dab", "Eb6", "Adim7", "walkText()}", "boogie", "Nadia", "smd-"] if w in s]

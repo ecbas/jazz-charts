@@ -922,7 +922,7 @@ const BLUES = [[0, "1"], [3, "b3"], [5, "4"], [6, "b5"], [7, "5"], [10, "b7"]];
 function bluesRoot() { return {L: noteName(BLUES_HOME[0], BLUES_HOME[1]).slice(0, 1), name: noteName(BLUES_HOME[0], BLUES_HOME[1]), pc: (BLUES_HOME[1] + semis()) % 12}; }
 function bluesBox() {
   const r = bluesRoot(), byIv = new Map(BLUES.map(([s, l]) => [s, l]));
-  let lo = (r.pc - 4 + 12) % 12; if (lo === 0) lo = 12;
+  let lo = (r.pc - 4 + 12) % 12 + 0; if (lo <= 0) lo += 12;
   const n = 4, colW = 30, rowH = 17, L = 8, T = 8, W = L + n * colW + 6, H = T + 5 * rowH + 20;
   const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${r.name} blues scale, frets ${lo} to ${lo + 3}`});
   const y = s => T + (5 - s) * rowH;
@@ -942,7 +942,7 @@ function bluesBox() {
 }
 function bluesNotes() {
   const r = bluesRoot(), i = LET.indexOf(r.L);
-  const letters = [0, 2, 3, 3, 4, 6]; // the blue note is spelled as a raised 4th (B♭ blues: E, F blues: B)
+  const letters = [0, 2, 3, 3, 4, 6]; // letter steps from the root, one per scale note
   return BLUES.map(([s], j) => { const L = LET[(i + letters[j]) % 7], pc = (r.pc + s) % 12; return L + ACC[(pc - NAT[L] + 12) % 12]; }).join(" ");
 }
 function renderHowto() {
